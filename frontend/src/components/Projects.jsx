@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from "react";
-import { TbArrowUpRight, TbChevronRight, TbArrowsExchange, TbBraces, TbBrandOauth, TbBuildingBank, TbCoins, TbFileCheck, TbFileText, TbPlugConnected, TbServer2, TbTopologyStar3 } from "react-icons/tb";
+import { TbArrowUpRight, TbChevronDown, TbArrowsExchange, TbBraces, TbBrandOauth, TbBuildingBank, TbCoins, TbFileCheck, TbFileText, TbPlugConnected, TbServer2, TbTopologyStar3 } from "react-icons/tb";
 import { SiClaude, SiZoho } from "react-icons/si";
 import { motion } from "framer-motion";
 import Section from "./Section";
 import ProjectModal from "./ProjectModal";
-import { fadeUp, stagger, viewportOnce } from "../lib/motion";
+import { EASE_OUT, viewportOnce } from "../lib/motion";
 
 import BH1 from "../assets/img/projectsimg/BH1.webp";
 import BH2 from "../assets/img/projectsimg/BH2.webp";
@@ -18,6 +18,13 @@ import VR1 from "../assets/img/projectsimg/VR1.webp";
 import VR2 from "../assets/img/projectsimg/VR2.webp";
 import VR3 from "../assets/img/projectsimg/VR3.webp";
 import VR4 from "../assets/img/projectsimg/VR4.webp";
+// Client work cannot be screenshotted, so its tiles carry stock photos of the
+// field instead, under the Unsplash License. The photographers are credited
+// in the README.
+import StockFix from "../assets/img/projectsimg/stock-fix.webp";
+import StockMcp from "../assets/img/projectsimg/stock-mcp.webp";
+import StockFpr from "../assets/img/projectsimg/stock-fpr.webp";
+import StockIp from "../assets/img/projectsimg/stock-ip.webp";
 
 // Cards carry `summary`; `points` is the detail that opens in the dialog.
 const professional = [
@@ -38,6 +45,10 @@ const professional = [
       "SQLite",
       "pytest",
     ],
+    cover: {
+      src: StockFix,
+      alt: "Trader working figures on a calculator in front of market charts",
+    },
     diagram: {
       nodes: [
         { Icon: TbBuildingBank, label: "Asset manager" },
@@ -70,6 +81,10 @@ const professional = [
       "Azure Key Vault",
       "GitHub Actions",
     ],
+    cover: {
+      src: StockMcp,
+      alt: "Laptop on a desk showing an AI integration screen",
+    },
     diagram: {
       nodes: [
         { Icon: SiClaude, label: "Claude" },
@@ -111,6 +126,10 @@ const professional = [
     summary:
       "End-to-end automation of the Financial Planning Report in Zoho: a Writer template driven by a Deluge function that maps CRM client records into a finished, adviser-ready document, extended across two regulatory regimes, each with its own template and business logic.",
     tech: ["Zoho CRM", "Zoho Writer", "Zoho Deluge", "Document automation"],
+    cover: {
+      src: StockFpr,
+      alt: "Finance tracker and budget sheets on a desk",
+    },
     diagram: {
       nodes: [
         { Icon: SiZoho, label: "CRM record" },
@@ -142,6 +161,10 @@ const professional = [
       "Multi-currency handling",
       "Document automation",
     ],
+    cover: {
+      src: StockIp,
+      alt: "Adviser walking a client through portfolio charts and a report",
+    },
     diagram: {
       nodes: [
         { Icon: SiZoho, label: "CRM holdings" },
@@ -252,101 +275,167 @@ const personal = [
   },
 ];
 
-// Row per project, with the project's own image sitting at the right-hand end
-// of its row. The 2x3 card grid this replaced ran to two full screens and gave
-// every project identical weight; a list scans in one pass and each row still
-// carries its own picture.
+// A gallery of equal tiles, the picture doing the introducing: the screenshot
+// (or, for client work, a stock photo of the field) fills the tile, and the name
+// rides in on a bar from the bottom edge on hover. Touch screens have no hover,
+// so there the bar simply stays up. A tile opens the project dialog.
+//
+// The tile does not pan its screenshot on hover. Ours are viewport captures,
+// not full-page ones, so there is nothing below the fold to scroll to, and a
+// tile that moves on its own pulls the eye off the one being read.
 
-const Thumb = ({ project }) => (
-  <span className="hidden h-16 w-28 shrink-0 overflow-hidden rounded-lg border border-line bg-canvas-2 sm:block">
-    {project.images ? (
-      <img
-        src={project.images[0].src}
-        alt={project.images[0].alt}
-        loading="lazy"
-        className="h-full w-full object-cover object-top grayscale transition-[filter,transform] duration-500 group-hover:scale-[1.04] group-hover:grayscale-0 motion-reduce:transition-none"
-      />
-    ) : (
-      // Client work has a generated diagram rather than a screenshot. The full
-      // diagram does not survive being shrunk to this size -- the labels pile
-      // on top of each other -- so the thumbnail keeps only its icons and the
-      // path between them. The labelled version is in the dialog.
-      <span className="flex h-full w-full items-center justify-center gap-1 bg-accent-soft px-2">
-        {project.diagram.nodes.map((node, index) => (
-          <React.Fragment key={node.label}>
-            {index > 0 && (
-              <TbChevronRight className="shrink-0 text-accent/40" size={10} />
-            )}
-            <node.Icon className="shrink-0 text-accent" size={15} />
-          </React.Fragment>
-        ))}
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "personal", label: "Personal" },
+  { key: "client", label: "Client work" },
+];
+
+const projects = [
+  ...personal.map((project) => ({ ...project, group: "personal" })),
+  ...professional.map((project) => ({ ...project, group: "client" })),
+];
+
+// Two full rows of three. The rest wait behind "show more" so the section
+// still arrives as one screen.
+const INITIAL = 6;
+
+// Each tile reveals itself rather than taking the cue from the grid. A cue
+// from the grid only reaches the tiles present when it fires, so a tile added
+// later by "show more" was mounted hidden and never shown.
+const Tile = ({ project, index, onOpen }) => (
+  <motion.li
+    initial={{ opacity: 0, y: 18 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={viewportOnce}
+    transition={{ duration: 0.45, ease: EASE_OUT, delay: (index % 3) * 0.06 }}
+    className="min-w-0"
+  >
+    <button
+      type="button"
+      onClick={() => onOpen(project)}
+      aria-label={`${project.name}: view project`}
+      className="group block w-full text-left outline-offset-4"
+    >
+      <span className="relative block aspect-[16/10] overflow-hidden rounded-xl border border-line bg-canvas-2 transition-colors duration-300 group-hover:border-accent group-focus-visible:border-accent">
+        <img
+          src={(project.images?.[0] ?? project.cover).src}
+          alt={(project.images?.[0] ?? project.cover).alt}
+          loading="lazy"
+          className={`block h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03] motion-reduce:transition-none ${
+            project.images ? "object-top" : "object-center"
+          }`}
+        />
+
+        {/* Dark scrim regardless of theme: it sits on a picture, not on the
+            page, so it follows the picture rather than the palette. */}
+        <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-end justify-between gap-4 bg-linear-to-t from-black/90 via-black/65 to-transparent px-5 pt-16 pb-4 text-white transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-focus-visible:translate-y-0 motion-reduce:transition-none [@media(hover:none)]:translate-y-0">
+          <span className="min-w-0">
+            <span className="block truncate font-mono text-[11px] tracking-[0.15em] text-white/70 uppercase">
+              {project.category}
+            </span>
+            <span className="mt-1 block truncate text-xl font-semibold tracking-tight">
+              {project.name}
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent px-2.5 py-1.5 font-mono text-[11px] tracking-[0.12em] text-accent-fg uppercase">
+            View <TbArrowUpRight />
+          </span>
+        </span>
       </span>
-    )}
-  </span>
+    </button>
+  </motion.li>
 );
 
 const Projects = () => {
   const [active, setActive] = useState(null);
   const close = useCallback(() => setActive(null), []);
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(false);
 
-  const row = (project) => (
-    <motion.li key={project.name} variants={fadeUp} className="min-w-0">
-      <button
-        type="button"
-        onClick={() => setActive(project)}
-        className="group flex w-full min-w-0 items-center gap-5 border-t border-line py-4 text-left transition-colors hover:border-accent/40"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0 text-[1.0625rem] font-semibold tracking-[-0.01em] text-fg transition-colors group-hover:text-accent sm:truncate">
-              {project.name}
-            </span>
-            <span className="shrink-0 font-mono text-xs text-faint">
-              {project.year ?? project.meta}
-            </span>
-          </span>
-          <span className="mt-1 block text-sm text-muted sm:truncate">
-            {project.subtitle}
-          </span>
-        </span>
+  const count = (key) =>
+    key === "all"
+      ? projects.length
+      : projects.filter((project) => project.group === key).length;
 
-        <Thumb project={project} />
-
-        <TbArrowUpRight
-          className="shrink-0 text-faint transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
-          size={16}
-        />
-      </button>
-    </motion.li>
-  );
+  const matching =
+    filter === "all"
+      ? projects
+      : projects.filter((project) => project.group === filter);
+  const shown = expanded ? matching : matching.slice(0, INITIAL);
+  const hidden = matching.length - shown.length;
 
   return (
-    <Section id="projects" title="Things I've built">
-      <motion.div
-        variants={stagger(0.05)}
-        initial="hidden"
-        whileInView="show"
-        viewport={viewportOnce}
-        className="min-w-0"
-      >
-        <h3 className="font-mono text-xs tracking-[0.2em] text-accent">
-          personal projects
-        </h3>
-        <ul className="mt-3">{personal.map(row)}</ul>
-
-        <div className="mt-10 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <h3 className="font-mono text-xs tracking-[0.2em] text-accent">
-            MWC Group projects
-          </h3>
-          {/* Says why these carry diagrams where the personal work above
-              carries screenshots. Framed as discretion, which is the point:
-              this work runs on client data. */}
-          <p className="font-mono text-[11px] text-faint">
-            Screenshots withheld, client and firm systems
-          </p>
+    <Section id="projects" title="Things I've built" tight>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div
+          role="group"
+          aria-label="Filter projects"
+          className="flex flex-wrap gap-2"
+        >
+          {FILTERS.map(({ key, label }) => {
+            const on = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  setFilter(key);
+                  setExpanded(false);
+                }}
+                className={`pressable min-h-10 rounded-lg border px-4 font-mono text-xs tracking-[0.15em] uppercase transition-colors duration-150 ${
+                  on
+                    ? "border-accent bg-accent text-accent-fg"
+                    : "border-line text-muted hover:border-accent/60 hover:text-accent"
+                }`}
+              >
+                {label}
+                <span className={`ml-2 ${on ? "" : "text-faint"}`}>
+                  {count(key)}
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <ul className="mt-3">{professional.map(row)}</ul>
-      </motion.div>
+
+        {/* Says why some tiles carry stock photos where others carry
+            screenshots. Framed as discretion, which is the point: that work
+            runs on client data. */}
+        <p className="font-mono text-[11px] text-faint">
+          Client work: stock photos, screenshots withheld
+        </p>
+      </div>
+
+      {/* Keyed on the filter so a change replays the reveal rather than
+          swapping tiles in place. */}
+      <ul
+        key={filter}
+        className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {shown.map((project, index) => (
+          <Tile
+            key={project.name}
+            project={project}
+            index={index}
+            onOpen={setActive}
+          />
+        ))}
+      </ul>
+
+      {(hidden > 0 || expanded) && matching.length > INITIAL && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          className="pressable mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line font-mono text-xs tracking-[0.2em] text-fg uppercase transition-colors hover:border-accent/60 hover:text-accent"
+        >
+          {expanded ? "Show less" : `Show more (${hidden})`}
+          <TbChevronDown
+            aria-hidden="true"
+            className={`transition-transform duration-300 ${expanded ? "rotate-180" : ""}`}
+          />
+        </button>
+      )}
 
       <ProjectModal project={active} onClose={close} />
     </Section>

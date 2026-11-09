@@ -84,10 +84,17 @@ old one.
 ## Notes
 
 Screenshots of client projects are withheld. That work belongs to my employer
-and carries their data, so those cards use architecture diagrams instead.
+and carries their data, so those cards use stock photos instead.
 
 ## Credits
 
 Fonts are Geist by Vercel and JetBrains Mono by JetBrains, both under the SIL
 Open Font License 1.1. Brand icons come from Simple Icons. The film is built
 with Remotion and encoded with FFmpeg.
+
+The client project photos are from Unsplash, under the
+[Unsplash License](https://unsplash.com/license):
+[Jakub Żerdzicki](https://unsplash.com/photos/-DWqOL_d91I),
+[Jo Lin](https://unsplash.com/photos/qQrQcKqLhvs),
+[NORTHFOLK](https://unsplash.com/photos/Ok76F6yW2iA) and
+[Vitaly Gariev](https://unsplash.com/photos/OZnnv0FCA6Y).

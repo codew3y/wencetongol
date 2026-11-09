@@ -3,7 +3,6 @@ import { TbArrowUpRight, TbCheck, TbX } from "react-icons/tb";
 import { SiGithub } from "react-icons/si";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import ProjectDiagram from "./ProjectDiagram";
 import ProjectImages from "./ProjectImages";
 import useDialog from "../hooks/useDialog";
 import { EASE_OUT } from "../lib/motion";
@@ -81,22 +80,25 @@ const ProjectModal = ({ project, onClose }) => {
                   intrinsic width (1600px), so the image spills out of the
                   dialog and the body scrolls sideways on a phone. */}
               <div className="min-w-0">
-                {project.images ? (
-                  <ProjectImages images={project.images} />
-                ) : (
-                  <div className="overflow-hidden rounded-2xl border border-line">
-                    <ProjectDiagram
-                      {...project.diagram}
-                      height="h-[34vh] sm:h-[42vh]"
-                      large
-                    />
-                  </div>
-                )}
+                {/* Client work has no screenshots: its stock photo leads and
+                    the request-path diagram follows as the second slide. */}
+                <ProjectImages
+                  images={
+                    project.images ?? [
+                      project.cover,
+                      {
+                        diagram: project.diagram,
+                        alt: `${project.name}: request path diagram`,
+                      },
+                    ]
+                  }
+                />
+
 
                 {!project.images && (
                   <p className="mt-3 font-mono text-[10px] leading-relaxed text-faint">
-                    Screenshots withheld. This work runs on client and firm
-                    systems. The diagram shows the request path instead.
+                    Screenshots withheld: this work runs on client and firm
+                    systems.
                   </p>
                 )}
 
