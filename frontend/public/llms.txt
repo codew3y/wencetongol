@@ -12,7 +12,7 @@ The site is a client-rendered React application. A complete plain-HTML summary
 of every section is present in the initial response inside `#seo-fallback`, so
 the content is readable without executing JavaScript.
 
-Currently a CRM Developer Associate at Manentia Enterprise Support PH Inc.,
+Currently a CRM Developer at Manentia Enterprise Support PH Inc.,
 building business automation: Zoho CRM workflows that turn records into
 finished client documents, Model Context Protocol connectors on Microsoft
 Azure, and REST integrations secured with OAuth 2.0.

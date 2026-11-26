@@ -18,7 +18,7 @@ const ROW_STAGGER = 0.075;
 // column away from the other.
 const meta = [
   { key: "also known as", value: "Weywey" },
-  { key: "current role", value: "CRM Developer Associate" },
+  { key: "current role", value: "CRM Developer" },
   { key: "company", value: "Manentia Enterprise Support PH Inc." },
   { key: "focus", value: "Full-stack development & automation" },
   { key: "stack", value: "TypeScript · Node.js · Next.js" },

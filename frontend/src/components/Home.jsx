@@ -143,7 +143,7 @@ const Home = () => {
               Currently
             </p>
             <p className="mt-3 text-lg leading-snug font-semibold tracking-[-0.01em] text-fg">
-              CRM Developer Associate
+              CRM Developer
             </p>
             <p className="mt-1 text-sm text-muted">
               Manentia Enterprise Support PH Inc.
